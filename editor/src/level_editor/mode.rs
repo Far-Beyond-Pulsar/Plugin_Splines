@@ -21,7 +21,7 @@ pub fn view_projection(camera: CameraFrame, viewport: ViewportFrame) -> Mat4 {
         Vec3::Y
     };
     glam::camera::rh::proj::directx::perspective(
-        std::f32::consts::FRAC_PI_4,
+        camera.fov.to_radians(),
         viewport.width / viewport.height.max(1.),
         0.1,
         10000.,
