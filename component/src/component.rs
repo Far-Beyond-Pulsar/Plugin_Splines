@@ -532,7 +532,7 @@ impl SplineLines {
             cursors: vec![
                 world.open_change_cursor::<SplineComponent>(),
                 world.open_change_cursor::<ComponentOwner>(),
-                world.open_change_cursor::<Transform>(),
+                world.open_change_cursor_coalesced::<Transform>(),
                 world.open_change_cursor::<Visibility>(),
                 world.open_change_cursor::<Selected>(),
             ],

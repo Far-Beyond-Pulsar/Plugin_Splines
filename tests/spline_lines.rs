@@ -50,7 +50,7 @@ fn drag_cost_report() {
         let frames = 20;
         let start = std::time::Instant::now();
         for frame in 0..frames {
-            world.get_mut::<Transform>(owners[0]).unwrap().position = [f64::from(frame), 0.0, 0.0];
+            world.get_mut::<Transform>(owners[0]).unwrap().get_mut().position = [f64::from(frame), 0.0, 0.0];
             lines.poll(&world).expect("the owner moved");
         }
         let poll = start.elapsed() / frames;
@@ -100,10 +100,10 @@ fn spline_lines_rebuild_only_when_a_spline_or_its_owner_changes() {
     assert!(!first.is_empty());
     assert!(lines.poll(&world).is_none(), "nothing changed");
 
-    world.get_mut::<Transform>(bystander).unwrap().position = [5.0, 0.0, 0.0];
+    world.get_mut::<Transform>(bystander).unwrap().get_mut().position = [5.0, 0.0, 0.0];
     assert!(lines.poll(&world).is_none(), "an unrelated object moved");
 
-    world.get_mut::<Transform>(curve).unwrap().position = [5.0, 0.0, 0.0];
+    world.get_mut::<Transform>(curve).unwrap().get_mut().position = [5.0, 0.0, 0.0];
     let moved = lines.poll(&world).expect("the owner moved");
     assert!(moved != first, "the owner moved");
 
