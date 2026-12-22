@@ -482,11 +482,7 @@ fn owner_view(
     owner: pulsar_scenedb::Entity,
     spline: &SplineComponent,
 ) -> Option<(glam::DMat4, bool)> {
-    if world
-        .get::<pulsar_scene_model::Visibility>(owner)
-        .is_some_and(|v| !v.visible)
-        || !spline.is_valid()
-    {
+    if !pulsar_scene_model::shown::is_shown(world, owner) || !spline.is_valid() {
         return None;
     }
     // The spline's owner placed in the world, under any parents. Lines are
@@ -500,6 +496,8 @@ fn owner_view(
 /// One spline instance's cached lines.
 struct CachedSpline {
     owner: pulsar_scenedb::Entity,
+    /// Whether the owner was shown when the lines were built.
+    shown: bool,
     /// The curve sampled in local space; `None` once its points changed.
     samples: Option<Vec<[f32; 3]>>,
     /// Its world-space lines; `None` once it or its owner changed.
@@ -509,8 +507,9 @@ struct CachedSpline {
 /// The editor's spline lines, rebuilt only when what they show changed.
 ///
 /// Reads SceneDB's change journal (its own cursors, so no other reader is
-/// affected) for spline values, attachment state, and the transforms,
-/// visibility and selection of spline owners. Edits to anything else do not
+/// affected) for spline values, attachment state, the transforms and
+/// selection of spline owners, and what says whether they are shown (their
+/// own and their parents' flags). Edits to anything else do not
 /// rebuild the lines. Each curve keeps its samples and lines: moving an
 /// owner re-transforms that curve's samples without evaluating it, and
 /// other curves are copied as they are (Pulsar-Native#995).
@@ -527,7 +526,7 @@ pub struct SplineLines {
 
 impl SplineLines {
     pub fn new(world: &pulsar_scenedb::World) -> Self {
-        use pulsar_scene_model::{Selected, Transform, Visibility, attachments::ComponentOwner};
+        use pulsar_scene_model::{Parent, Selected, Transform, Visibility, attachments::ComponentOwner};
         Self {
             cursors: vec![
                 world.open_change_cursor::<SplineComponent>(),
@@ -535,6 +534,7 @@ impl SplineLines {
                 world.open_change_cursor_coalesced::<Transform>(),
                 world.open_change_cursor::<Visibility>(),
                 world.open_change_cursor::<Selected>(),
+                world.open_change_cursor::<Parent>(),
             ],
             cache: Default::default(),
             revision: world.revision(),
@@ -554,6 +554,9 @@ impl SplineLines {
         let mut curves = std::collections::HashSet::new();
         let mut owners = std::collections::HashSet::new();
         let mut structure = !self.built;
+        // A flag or a parent changed somewhere: some owner may be shown or
+        // hidden by it.
+        let mut tree_changed = false;
         for (index, cursor) in self.cursors.iter_mut().enumerate() {
             self.scratch.clear();
             if world.read_changes(cursor, &mut self.scratch)
@@ -574,7 +577,11 @@ impl SplineLines {
                             structure = true;
                         }
                     }
+                    // A flag: of the owner or of any parent of it.
+                    3 => tree_changed = true,
                     _ => {
+                        // A parent (5), of an owner or of one above it.
+                        tree_changed |= index == 5;
                         if self.cache.values().any(|c| c.owner == change.entity) {
                             owners.insert(change.entity);
                         } else if world.get::<SplineComponent>(change.entity).is_some() {
@@ -583,6 +590,12 @@ impl SplineLines {
                     }
                 }
             }
+        }
+        if tree_changed {
+            owners.extend(self.cache.values().filter_map(|cached| {
+                let shown = pulsar_scene_model::shown::is_shown(world, cached.owner);
+                (shown != cached.shown).then_some(cached.owner)
+            }));
         }
         if !structure && curves.is_empty() && owners.is_empty() {
             return None;
@@ -607,6 +620,7 @@ impl SplineLines {
             seen.insert(instance);
             let cached = self.cache.entry(instance).or_insert(CachedSpline {
                 owner,
+                shown: false,
                 samples: None,
                 lines: None,
             });
@@ -617,6 +631,7 @@ impl SplineLines {
             if cached.lines.is_none() {
                 let samples = cached.samples.get_or_insert_with(|| spline.samples());
                 let mut built = Vec::new();
+                cached.shown = pulsar_scene_model::shown::is_shown(world, owner);
                 if let Some((model, selected)) = owner_view(world, owner, &spline) {
                     append_sampled_lines(&mut built, &spline, samples, model, selected);
                 }
