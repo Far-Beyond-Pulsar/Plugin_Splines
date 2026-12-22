@@ -121,6 +121,22 @@ fn spline_lines_rebuild_only_when_a_spline_or_its_owner_changes() {
         "shown again"
     );
 
+    // Hidden with a parent, and shown again out from under it.
+    world.reparent(curve, Some(bystander)).unwrap();
+    assert_eq!(lines.poll(&world).map(|l| l.len()), Some(shown), "moved");
+    world.get_mut::<Visibility>(bystander).unwrap().visible = false;
+    assert_eq!(
+        lines.poll(&world).map(|l| l.len()),
+        Some(hidden),
+        "hidden by the parent"
+    );
+    world.reparent(curve, None).unwrap();
+    assert_eq!(
+        lines.poll(&world).map(|l| l.len()),
+        Some(shown),
+        "out from under it"
+    );
+
     pulsar_scene_model::attachments::set_enabled(&mut world, spline, false);
     assert_eq!(
         lines.poll(&world).map(|l| l.len()),
