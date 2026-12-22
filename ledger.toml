@@ -33,7 +33,7 @@ status = "unverified"
 [[site]]
 pattern = "change-cursor"
 file = "plugins/vendor/splines/component/src/component.rs"
-count = 5
+count = 6
 owner = "plugins/vendor/splines/component/src/component.rs"
 disposition = "keep: the kind's own, moved with it into its plugin (plugin-migration.md Phases B and C)"
 target_contract = "Phase C; plugin-migration.md"
