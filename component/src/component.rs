@@ -459,4 +459,3 @@ impl SplineComponent {
 // plugin's root crate registers).
 #[world_component]
 impl SplineComponent {}
-

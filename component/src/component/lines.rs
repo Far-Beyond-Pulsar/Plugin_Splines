@@ -77,7 +77,7 @@ pub struct SplineLines {
 impl SplineLines {
     pub fn new(world: &pulsar_scenedb::World) -> Self {
         use pulsar_scene_model::{
-            attachments::ComponentOwner, Parent, Selected, Transform, Visibility,
+            Parent, Selected, Transform, Visibility, attachments::ComponentOwner,
         };
         Self {
             cursors: vec![
