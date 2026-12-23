@@ -4,10 +4,22 @@ version = "0.1.0"
 edition = "2024"
 description = "Splines (pulsar.splines): the spline component, its script methods and the editor lines it draws through the renderer's debug draw"
 
+
 # The plugin's root crate (`splines_plugin`) links it and submits its
 # component class and editor lines.
 [lib]
 name = "splines_component"
+
+[features]
+default = ["gpu"]
+# The rendering half: the rows, the passes and their settings. A dedicated
+# server builds the components without it.
+gpu = [
+    "dep:helio",
+    "pulsar_scenedb/gpu",
+    "pulsar_scene_model/gpu",
+    "engine_backend/render",
+]
 
 [dependencies]
 engine_class_derive = { workspace = true }
@@ -19,13 +31,13 @@ pulsar_scene_model = { workspace = true }
 # pulsar_game): linking the plugin must not pull the editor's features into
 # a game build. A path dependency because the workspace table cannot opt out
 # of default features.
-engine_backend = { path = "../../../../crates/core/engine_backend", default-features = false, features = ["render"] }
+engine_backend = { path = "../../../../crates/core/engine_backend", default-features = false }
 # The engine-class derive logs through it.
 tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 glam = { workspace = true }
-helio = { workspace = true }
+helio = { workspace = true, optional = true }
 
 [lints]
 workspace = true

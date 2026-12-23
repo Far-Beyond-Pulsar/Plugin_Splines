@@ -30,6 +30,8 @@ pub use splines_component;
 #[cfg(feature = "editor")]
 pub use splines_editor;
 
+#[cfg(feature = "gpu")]
+mod rendering;
 pub mod runtime;
 
 #[cfg(feature = "editor")]

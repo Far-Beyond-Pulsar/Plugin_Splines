@@ -18,6 +18,7 @@ pub mod component;
 
 pub use component::*;
 
+#[cfg(feature = "gpu")]
 impl engine_backend::subsystems::render::EditorLines for SplineLines {
     fn poll(&mut self, world: &pulsar_scenedb::World) -> Option<Vec<helio::WorldVertex>> {
         SplineLines::poll(self, world)
@@ -25,6 +26,7 @@ impl engine_backend::subsystems::render::EditorLines for SplineLines {
 }
 
 /// The splines' editor line set over `world`.
+#[cfg(feature = "gpu")]
 pub fn new_spline_lines(
     world: &pulsar_scenedb::World,
 ) -> Box<dyn engine_backend::subsystems::render::EditorLines> {
