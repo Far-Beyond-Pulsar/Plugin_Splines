@@ -2,7 +2,6 @@
 //! runtime contribution, grouped by the engine seam it plugs into.
 
 use engine_backend::scene::{ClassSpec, ComponentsBuilder};
-use engine_backend::subsystems::render::EditorLinesRegistration;
 use splines_component::SplineComponent;
 
 /// Everything the splines plugin registers for a game.
@@ -12,18 +11,13 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
     p.components()
         .class::<SplineComponent>(ClassSpec::default());
 
-    // ── Rendering ───────────────────────────────────────────────────────────
-
-    // Every visible curve in the renderer's editor debug lines.
-    p.add(EditorLinesRegistration {
-        origin: p.origin(),
-        name: "splines",
-        new: splines_component::new_spline_lines,
-    });
+    #[cfg(feature = "gpu")]
+    crate::rendering::build(p);
 }
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "gpu")]
     use engine_backend::subsystems::render::EditorLinesRegistration;
 
     #[test]
