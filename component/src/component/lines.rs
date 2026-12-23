@@ -2,7 +2,6 @@
 
 use super::*;
 
-
 const CURVE_COLOR: [f32; 4] = [0.55, 0.62, 0.72, 1.0];
 
 const SELECTED_CURVE_COLOR: [f32; 4] = [1.0, 0.72, 0.16, 1.0];
@@ -77,7 +76,9 @@ pub struct SplineLines {
 
 impl SplineLines {
     pub fn new(world: &pulsar_scenedb::World) -> Self {
-        use pulsar_scene_model::{Parent, Selected, Transform, Visibility, attachments::ComponentOwner};
+        use pulsar_scene_model::{
+            attachments::ComponentOwner, Parent, Selected, Transform, Visibility,
+        };
         Self {
             cursors: vec![
                 world.open_change_cursor::<SplineComponent>(),
