@@ -15,7 +15,7 @@ own_gpu_columns = false
 owner = "splines_component::component"
 disposition = "editor visualization, Phase 4: SplineLines reads SceneDB's change journal and rebuilds the debug lines only when a spline, or its owner's transform, visibility, selection or enabled state, changes; nothing scans the World on a sync without such a change"
 target_contract = "Phase 4; 03-gpu-reflection-and-rendering.md"
-test = "plugins/vendor/splines/component/src/component.rs (spline_lines_rebuild_only_when_a_spline_or_its_owner_changes)"
+test = "plugins/vendor/splines/tests/spline_lines.rs (spline_lines_rebuild_only_when_a_spline_or_its_owner_changes)"
 status = "verified"
 
 # ── Lifecycle call sites ────────────────────────────────────────
@@ -32,9 +32,9 @@ status = "unverified"
 
 [[site]]
 pattern = "change-cursor"
-file = "plugins/vendor/splines/component/src/component.rs"
+file = "plugins/vendor/splines/component/src/component/lines.rs"
 count = 6
-owner = "plugins/vendor/splines/component/src/component.rs"
+owner = "plugins/vendor/splines/component/src/component/lines.rs"
 disposition = "keep: the kind's own, moved with it into its plugin (plugin-migration.md Phases B and C)"
 target_contract = "Phase C; plugin-migration.md"
 test = "none: no test names this row; the owning plugin's suites cover its behaviour"
