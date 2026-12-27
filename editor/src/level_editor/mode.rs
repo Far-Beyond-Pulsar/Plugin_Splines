@@ -13,7 +13,7 @@ use ui_level_editor::{
 pub fn view_projection(camera: CameraFrame, viewport: ViewportFrame) -> Mat4 {
     let (sy, cy) = camera.yaw.sin_cos();
     let (sp, cp) = camera.pitch.sin_cos();
-    let position = Vec3::from(camera.position);
+    let position = Vec3::from(camera.position.map(|c| c as f32));
     let direction = Vec3::new(sy * cp, sp, -cy * cp);
     let up = if direction.dot(Vec3::Y).abs() > 0.999 {
         Vec3::Z
