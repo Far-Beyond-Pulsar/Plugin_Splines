@@ -22,6 +22,8 @@ gpu = [
 ]
 
 [dependencies]
+# The curve math and the types other plugins read.
+splines_api = { workspace = true }
 engine_class_derive = { workspace = true }
 pulsar_reflection = { workspace = true }
 pulsar_scenedb = { workspace = true }
