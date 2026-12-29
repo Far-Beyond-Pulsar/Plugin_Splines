@@ -42,6 +42,7 @@ ui_level_editor = { workspace = true, optional = true }
 helio = { workspace = true }
 pulsar_scene_model = { workspace = true }
 pulsar_scenedb = { workspace = true }
+splines_api = { workspace = true }
 
 [lints]
 workspace = true

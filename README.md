@@ -19,6 +19,7 @@ draw phases and api crates.
 
 | Crate | Path | What |
 |---|---|---|
+| `splines_api` | `api/` | The contract other plugins use: the spline's properties (`SplineCurve`), the curve math and its arc length (`ArcTable`) |
 | `splines_component` | `component/` | Splines (pulsar.splines): the spline component, its script methods and the editor lines it draws through the renderer's debug draw |
 | `splines_plugin` | `.` | Splines (`pulsar.splines`): the plugin's root crate, the one place it registers everything it contributes (runtime registrations always, the editor's with `editor`) |
 | `splines_editor` | `editor/` | Splines (pulsar.splines): the editor crate -- the Spline tool mode, its panel and the assistant's spline tools, over the plugin's component crate |
