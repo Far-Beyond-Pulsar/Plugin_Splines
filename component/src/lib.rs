@@ -5,18 +5,25 @@
 //!   edit the editor's spline tools make, as script methods (`reverse`,
 //!   `auto_tangents`, `smooth`, `resample`, `insert_at`, `total_length_m`):
 //!   the editor calls the same methods scripts do.
+//! - Where things are along it (`length`, `position_at_distance`,
+//!   `direction_at_distance`, `rotation_at_distance`, `distance_closest_to`),
+//!   in the world, as script methods.
+//! - Moving an object along it: [`SplineFollowerComponent`] ([`follow`]).
 //! - Its editor lines: the engine's viewports draw every visible curve
 //!   through the renderer's editor debug lines ([`SplineLines`], an
 //!   `engine_backend` editor line set, made by [`new_spline_lines`]).
 //!   Splines have no Helio feature.
 //!
-//! This crate registers nothing itself but its type's script methods: the
-//! plugin's root crate (`splines_plugin`) submits the component class and
-//! the editor lines, in one place.
+//! This crate registers nothing itself but its types' script methods: the
+//! plugin's root crate (`splines_plugin`) submits the component classes, the
+//! follower's system and event and the editor lines, in one place.
 
 pub mod component;
+pub mod follow;
+mod script;
 
 pub use component::*;
+pub use follow::{FOLLOWER_CLASS_NAME, FollowEnd, SplineFollowerComponent};
 
 #[cfg(feature = "gpu")]
 impl engine_backend::subsystems::render::EditorLines for SplineLines {

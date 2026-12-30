@@ -26,6 +26,8 @@ gpu = [
 splines_api = { workspace = true }
 engine_class_derive = { workspace = true }
 pulsar_reflection = { workspace = true }
+# The follower's event.
+pulsar_events = { workspace = true }
 pulsar_scenedb = { workspace = true }
 pulsar_world_registry = { workspace = true }
 pulsar_scene_model = { workspace = true }

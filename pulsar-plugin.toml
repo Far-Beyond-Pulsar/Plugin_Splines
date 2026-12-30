@@ -4,10 +4,10 @@
 # (`pulsar_plugins::installed!`).
 id = "pulsar.splines"
 name = "Splines"
-description = "Authored curves: their component, its methods and the editor lines that show them"
+description = "Authored curves: their component, its methods, objects that follow them and the editor lines that show them"
 enabled_by_default = true
 provides = [
-    { id = "pulsar.splines.classes", kind = "class", members = ["SplineComponent"], version = 1 },
+    { id = "pulsar.splines.classes", kind = "class", members = ["SplineComponent", "SplineFollowerComponent"], version = 1 },
     { id = "pulsar.splines.api", kind = "api", members = ["splines_api"], version = 1 },
 ]
 requires = []

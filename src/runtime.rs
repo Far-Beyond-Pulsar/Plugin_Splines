@@ -2,14 +2,33 @@
 //! runtime contribution, grouped by the engine seam it plugs into.
 
 use engine_backend::scene::{ClassSpec, ComponentsBuilder};
-use splines_component::SplineComponent;
+use pulsar_world_registry::ComponentEventRegistration;
+use splines_component::{
+    FOLLOWER_CLASS_NAME, SplineComponent, SplineFollowerComponent,
+    follow::{FOLLOW, reached_end_declaration, reached_end_descriptor},
+};
+
+// What a follower tells the game. Class-scoped, so a link-time registration.
+pulsar_world_registry::inventory::submit! {
+    ComponentEventRegistration {
+        class_name: FOLLOWER_CLASS_NAME,
+        descriptor: reached_end_descriptor,
+        declaration: reached_end_declaration,
+    }
+}
 
 /// Everything the splines plugin registers for a game.
 pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
     // ── Component classes ───────────────────────────────────────────────────
 
-    p.components()
-        .class::<SplineComponent>(ClassSpec::default());
+    let mut components = p.components();
+    components.class::<SplineComponent>(ClassSpec::default());
+    // Followers move in a game only: an editor that moved them would save them
+    // wherever they had got to.
+    components.class::<SplineFollowerComponent>(ClassSpec {
+        systems: &[FOLLOW],
+        ..ClassSpec::default()
+    });
 
     #[cfg(feature = "gpu")]
     crate::rendering::build(p);
