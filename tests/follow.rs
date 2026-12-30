@@ -167,3 +167,44 @@ fn a_follower_rides_the_spline_and_says_when_it_arrives() {
     game.events.drain_queued();
     assert_eq!(*arrived.lock().unwrap(), 1);
 }
+
+/// What followers cost a frame, all on one winding spline of 64 points.
+///
+/// cargo test --release -p splines_plugin --test follow what_followers_cost -- --ignored --nocapture
+#[test]
+#[ignore = "benchmark"]
+fn what_followers_cost() {
+    for count in [1usize, 100, 1000] {
+        let mut game = Game::new();
+        let object = game.object("road", [0.0; 3], 1.0);
+        let spline = SplineComponent {
+            points: (0..64)
+                .map(|i| SplinePoint::new([i as f32 * 4.0, 0.0, (i as f32).sin() * 3.0]))
+                .collect(),
+            ..Default::default()
+        };
+        game.give(object, "SplineComponent", spline);
+        for i in 0..count {
+            let cart = game.object(&format!("cart{i}"), [0.0; 3], 1.0);
+            let follower = SplineFollowerComponent {
+                spline: "road".into(),
+                distance: i as f32 % 200.0,
+                at_end: FollowEnd::PingPong,
+                ..Default::default()
+            };
+            game.give(cart, "SplineFollowerComponent", follower);
+        }
+        for _ in 0..30 {
+            game.tick(1.0 / 60.0);
+        }
+        let mut times: Vec<f64> = (0..300)
+            .map(|_| {
+                let start = std::time::Instant::now();
+                game.tick(1.0 / 60.0);
+                start.elapsed().as_secs_f64() * 1e3
+            })
+            .collect();
+        times.sort_by(f64::total_cmp);
+        println!("FOLLOW {count} followers: {:.4} ms a frame", times[150]);
+    }
+}
