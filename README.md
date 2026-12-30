@@ -1,6 +1,6 @@
 # Plugin_Splines
 
-Authored curves: their component, its methods and the editor lines that show them.
+Authored curves: their component, objects that follow them and the editor lines that show them.
 
 `pulsar.splines` ("Splines") is a plugin of
 [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the engine and editor that renders with
@@ -19,8 +19,8 @@ draw phases and api crates.
 
 | Crate | Path | What |
 |---|---|---|
-| `splines_api` | `api/` | The contract other plugins use: the spline's properties (`SplineCurve`), the curve math and its arc length (`ArcTable`) |
-| `splines_component` | `component/` | Splines (pulsar.splines): the spline component, its script methods and the editor lines it draws through the renderer's debug draw |
+| `splines_api` | `api/` | The contract other plugins use: the spline's properties (`SplineCurve`), the curve math and its arc length (`ArcTable`), a spline object in the world and holding another object on it (`SplineFrame`) |
+| `splines_component` | `component/` | Splines (pulsar.splines): the spline and follower components, their script methods and events and the editor lines drawn through the renderer's debug draw |
 | `splines_plugin` | `.` | Splines (`pulsar.splines`): the plugin's root crate, the one place it registers everything it contributes (runtime registrations always, the editor's with `editor`) |
 | `splines_editor` | `editor/` | Splines (pulsar.splines): the editor crate -- the Spline tool mode, its panel and the assistant's spline tools, over the plugin's component crate |
 
@@ -42,6 +42,30 @@ root (without `editor`), as a game does.
 - **Reads other kinds through**: none.
 - **Its standalone hosts also compose**: none (demos and GPU tests
   draw a whole scene; the plugin itself does not depend on these).
+
+## Using a spline from a script
+
+A `SplineComponent` answers these, in metres along the curve and positions in the world. A Blueprint has them as
+nodes under **Spline**.
+
+| Method | What it gives |
+|---|---|
+| `length` | the length of the curve in the world |
+| `position_at_distance` | the point that far along it |
+| `direction_at_distance` | the direction of travel there |
+| `rotation_at_distance` | the rotation of something looking along it there |
+| `distance_closest_to` | how far along the curve its nearest point to a place is |
+
+A distance outside an open spline is held at its ends. A closed spline is gone round. `total_length_m` is the
+length in the object's own space, without its scale.
+
+A `SplineFollowerComponent` moves its object along a spline while the game is played. It names the spline's object
+by id or name, has a speed in metres a second, stops, loops or turns back at the end of an open spline, and turns
+the object along the curve, level or not at all. It raises `SplineFollowerReachedEnd` at an end or a finished lap.
+The object must be movable. A camera can ride a spline with the `CameraRailComponent` of
+[Plugin_Camera_Rigs](https://github.com/Far-Beyond-Pulsar/Plugin_Camera_Rigs).
+
+Spline meshes, roads and scattering along a spline are not built yet.
 
 ## Building and testing
 

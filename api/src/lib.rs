@@ -3,12 +3,14 @@
 //! - The values a spline is made of ([`SplinePoint`], [`CurveAlgorithm`]).
 //! - The curve itself ([`Curve`]): evaluating it, without the component.
 //! - Its arc length ([`ArcTable`]): where a distance along the curve is.
+//! - A spline object in the world ([`SplineFrame`]), measured once for all who
+//!   ride it, and holding an object on it ([`SplineFrame::place`]).
 //! - The component's properties ([`SplineCurve`]), read at the cost of one's
 //!   own component.
 //!
-//! A user reads the properties through [`SplineCurve`], borrows them as a
-//! [`Curve`] and keeps an [`ArcTable`] of it until they change
-//! ([`ArcTable::is_of`]).
+//! A user that rides a spline object asks for its [`SplineFrame`]. One that
+//! needs the points themselves reads them through [`SplineCurve`] and borrows
+//! them as a [`Curve`].
 
 use engine_class_derive::engine_class;
 use glam::Vec3;
@@ -17,6 +19,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 mod arc;
 pub use arc::ArcTable;
+mod frame;
+pub use frame::{SplineFrame, SplineOrient};
 
 pulsar_world_registry::component_api! {
     /// A spline's curve, in its object's local space.

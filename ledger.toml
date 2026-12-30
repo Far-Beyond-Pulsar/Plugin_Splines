@@ -18,6 +18,17 @@ target_contract = "Phase 4; 03-gpu-reflection-and-rendering.md"
 test = "plugins/vendor/splines/tests/spline_lines.rs (spline_lines_rebuild_only_when_a_spline_or_its_owner_changes)"
 status = "verified"
 
+[[class]]
+name = "SplineFollowerComponent"
+category = "Gameplay"
+world_registered = true
+own_gpu_columns = false
+owner = "splines_component::follow"
+disposition = "plain component: no GPU rows; its system runs over the followers only and writes their Transforms"
+target_contract = "none"
+test = "plugins/vendor/splines/tests/follow.rs (a_follower_rides_the_spline_and_says_when_it_arrives)"
+status = "verified"
+
 # ── Lifecycle call sites ────────────────────────────────────────
 
 [[site]]

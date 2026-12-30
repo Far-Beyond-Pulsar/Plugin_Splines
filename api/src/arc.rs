@@ -118,6 +118,30 @@ impl ArcTable {
         Some((position, tangent.normalize_or_zero()))
     }
 
+    /// How far along the curve its nearest point to `offset` is, measured as
+    /// [`at`](Self::at) does. `None` for a curve with no points.
+    pub fn closest(&self, offset: Vec3) -> Option<f32> {
+        self.samples.first()?;
+        let mut best = (0.0, self.samples[0].distance_squared(offset));
+        for (i, pair) in self.samples.windows(2).enumerate() {
+            let along = pair[1] - pair[0];
+            let length = along.length_squared();
+            let f = if length > 0.0 {
+                ((offset - pair[0]).dot(along) / length).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let away = (pair[0] + along * f).distance_squared(offset);
+            if away < best.1 {
+                best = (
+                    self.distance[i] + (self.distance[i + 1] - self.distance[i]) * f,
+                    away,
+                );
+            }
+        }
+        Some(best.0)
+    }
+
     /// The direction at a sample: from the one before it to the one after.
     fn tangent(&self, i: usize) -> Vec3 {
         let last = self.samples.len() - 1;
@@ -197,6 +221,20 @@ mod tests {
         assert!(!table.is_of(&curve(&points, true), 8, Mat3::IDENTITY));
         points[1].position[0] = 2.0;
         assert!(!table.is_of(&curve(&points, false), 8, Mat3::IDENTITY));
+    }
+
+    #[test]
+    fn the_closest_point_is_found_by_distance_along() {
+        let points = line(&[[0.0; 3], [4.0, 0.0, 0.0], [4.0, 0.0, 4.0]]);
+        let table = ArcTable::new(&curve(&points, false), 8, Mat3::IDENTITY);
+        assert!((table.closest(Vec3::new(1.0, 3.0, -1.0)).unwrap() - 1.0).abs() < 1e-4);
+        assert!((table.closest(Vec3::new(9.0, 0.0, 3.0)).unwrap() - 7.0).abs() < 1e-4);
+        assert_eq!(table.closest(Vec3::new(-5.0, 0.0, 0.0)), Some(0.0));
+        assert!(
+            ArcTable::new(&curve(&[], false), 8, Mat3::IDENTITY)
+                .closest(Vec3::ZERO)
+                .is_none()
+        );
     }
 
     #[test]
