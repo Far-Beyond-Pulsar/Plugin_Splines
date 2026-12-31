@@ -250,7 +250,7 @@ impl SplinePanel {
             );
         }
         let field = self.fields.get_mut(&id).unwrap();
-        if field.input.read(cx).text().to_string() != value
+        if *field.input.read(cx).text() != value
             && !field.input.read(cx).focus_handle(cx).is_focused(window)
         {
             field
@@ -287,11 +287,11 @@ impl SplinePanel {
             t!(key).to_string(),
             format!("{value:.3}"),
             move |state, text| {
-                if let Ok(value) = text.parse::<f32>() {
-                    if value.is_finite() {
-                        apply(state, value.clamp(min, max));
-                        return true;
-                    }
+                if let Ok(value) = text.parse::<f32>()
+                    && value.is_finite()
+                {
+                    apply(state, value.clamp(min, max));
+                    return true;
                 }
                 false
             },
@@ -555,11 +555,11 @@ impl SplinePanel {
                 "LevelEditor.SplinePanel.DeleteSpline",
                 object.locked,
                 |s| {
-                    if let Some((o, _)) = splines::selected(s) {
-                        if !o.locked {
-                            execute_command(s, SceneCommand::RemoveObject { id: o.id });
-                            splines::sync_selection(s);
-                        }
+                    if let Some((o, _)) = splines::selected(s)
+                        && !o.locked
+                    {
+                        execute_command(s, SceneCommand::RemoveObject { id: o.id });
+                        splines::sync_selection(s);
                     }
                 },
                 cx,
@@ -652,13 +652,12 @@ impl SplinePanel {
                     key,
                     false,
                     move |s| {
-                        if let Some((_, d)) = splines::selected(s) {
-                            if !d.points.is_empty() {
-                                s.spline_mut().selected_point = Some(
-                                    (i as isize + delta).clamp(0, d.points.len() as isize - 1)
-                                        as usize,
-                                );
-                            }
+                        if let Some((_, d)) = splines::selected(s)
+                            && !d.points.is_empty()
+                        {
+                            s.spline_mut().selected_point =
+                                Some((i as isize + delta).clamp(0, d.points.len() as isize - 1)
+                                    as usize);
                         }
                     },
                     cx,
