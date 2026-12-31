@@ -133,7 +133,7 @@ pub fn write(
                     value: Some(Box::new(curve.clone())),
                 },
             );
-            if object.props.get(LEGACY_SPLINE_PROPERTY).is_some() {
+            if object.props.contains_key(LEGACY_SPLINE_PROPERTY) {
                 let mut migrated = object.clone();
                 migrated.props.remove(LEGACY_SPLINE_PROPERTY);
                 execute_command(state, SceneCommand::UpdateObject { data: migrated });

@@ -18,8 +18,8 @@ pub fn spline_debug_lines(world: &pulsar_scenedb::World) -> Vec<helio::WorldVert
     for (_, owner, spline) in
         pulsar_scene_model::attachments::enabled_components::<SplineComponent>(world)
     {
-        if let Some((model, selected)) = owner_view(world, owner, &spline) {
-            append_spline_lines(&mut lines, &spline, model, selected);
+        if let Some((model, selected)) = owner_view(world, owner, spline) {
+            append_spline_lines(&mut lines, spline, model, selected);
         }
     }
     lines
@@ -184,8 +184,8 @@ impl SplineLines {
                 let samples = cached.samples.get_or_insert_with(|| spline.samples());
                 let mut built = Vec::new();
                 cached.shown = pulsar_scene_model::shown::is_shown(world, owner);
-                if let Some((model, selected)) = owner_view(world, owner, &spline) {
-                    append_sampled_lines(&mut built, &spline, samples, model, selected);
+                if let Some((model, selected)) = owner_view(world, owner, spline) {
+                    append_sampled_lines(&mut built, spline, samples, model, selected);
                 }
                 cached.lines = Some(built);
             }
