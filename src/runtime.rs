@@ -30,6 +30,17 @@ pub(crate) fn build(p: &mut pulsar_plugins::PluginBuilder) {
         ..ClassSpec::default()
     });
 
+    // Copied with its spline, it follows the copy.
+    p.add(pulsar_world_registry::ObjectReferenceRegistration {
+        origin: p.origin(),
+        class_name: "SplineFollowerComponent",
+        visit: |value, visit| {
+            if let Some(it) = value.downcast_mut::<SplineFollowerComponent>() {
+                visit(&mut it.spline);
+            }
+        },
+    });
+
     #[cfg(feature = "gpu")]
     crate::rendering::build(p);
 }
