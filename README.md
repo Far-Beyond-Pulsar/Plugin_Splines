@@ -1,13 +1,54 @@
-# Plugin_Splines
+# Splines
 
-Authored curves: their component, objects that follow them and the editor lines that show them.
+Draw smooth paths in a level for lifts, patrols, race lines and camera moves, and let objects follow them.
+
+## Getting started
+
+1. Open the tool mode menu and choose **Spline**.
+2. Create a spline and click in the viewport to place its points.
+3. To move an object along it, add a **SplineFollowerComponent** to the object and choose the spline.
+
+## What you need
+
+Pulsar. The plugin comes with the engine and is on by default, so there is nothing to install. A project can turn it off in its `Pulsar.toml`:
+
+```toml
+[plugins]
+"pulsar.splines" = false
+```
+
+## Using a spline from a script
+
+A `SplineComponent` answers these, in metres along the curve and positions in the world. A Blueprint has them as
+nodes under **Spline**.
+
+| Method | What it gives |
+|---|---|
+| `length` | the length of the curve in the world |
+| `position_at_distance` | the point that far along it |
+| `direction_at_distance` | the direction of travel there |
+| `rotation_at_distance` | the rotation of something looking along it there |
+| `distance_closest_to` | how far along the curve its nearest point to a place is |
+
+A distance outside an open spline is held at its ends. A closed spline is gone round. `total_length_m` is the
+length in the object's own space, without its scale.
+
+A `SplineFollowerComponent` moves its object along a spline while the game is played. It names the spline's object
+by id or name, has a speed in metres a second, stops, loops or turns back at the end of an open spline, and turns
+the object along the curve, level or not at all. It raises `SplineFollowerReachedEnd` at an end or a finished lap.
+The object must be movable. A camera can ride a spline with the `CameraRailComponent` of
+[Plugin_Camera_Rigs](https://github.com/Far-Beyond-Pulsar/Plugin_Camera_Rigs).
+
+Spline meshes, roads and scattering along a spline are not built yet.
+
+## For developers
 
 `pulsar.splines` ("Splines") is a plugin of
 [Pulsar-Native](https://github.com/Far-Beyond-Pulsar/Pulsar-Native), the engine and editor that renders with
 [Helio](https://github.com/Far-Beyond-Pulsar/Helio). Pulsar-Native vendors this repository as a git submodule
 at `plugins/vendor/splines`.
 
-## What it owns
+### What it owns
 
 Every object kind is a plugin. A plugin owns its SceneDB components (their
 data and scriptable methods; the editor calls the same methods scripts do),
@@ -43,31 +84,7 @@ root (without `editor`), as a game does.
 - **Its standalone hosts also compose**: none (demos and GPU tests
   draw a whole scene; the plugin itself does not depend on these).
 
-## Using a spline from a script
-
-A `SplineComponent` answers these, in metres along the curve and positions in the world. A Blueprint has them as
-nodes under **Spline**.
-
-| Method | What it gives |
-|---|---|
-| `length` | the length of the curve in the world |
-| `position_at_distance` | the point that far along it |
-| `direction_at_distance` | the direction of travel there |
-| `rotation_at_distance` | the rotation of something looking along it there |
-| `distance_closest_to` | how far along the curve its nearest point to a place is |
-
-A distance outside an open spline is held at its ends. A closed spline is gone round. `total_length_m` is the
-length in the object's own space, without its scale.
-
-A `SplineFollowerComponent` moves its object along a spline while the game is played. It names the spline's object
-by id or name, has a speed in metres a second, stops, loops or turns back at the end of an open spline, and turns
-the object along the curve, level or not at all. It raises `SplineFollowerReachedEnd` at an end or a finished lap.
-The object must be movable. A camera can ride a spline with the `CameraRailComponent` of
-[Plugin_Camera_Rigs](https://github.com/Far-Beyond-Pulsar/Plugin_Camera_Rigs).
-
-Spline meshes, roads and scattering along a spline are not built yet.
-
-## Building and testing
+### Building and testing
 
 Like [Plugin_Physics](https://github.com/Far-Beyond-Pulsar/Plugin_Physics), this plugin's crates are members
 of Pulsar-Native's workspace: their dependencies are `workspace = true`, and
@@ -91,7 +108,7 @@ dependency-first: merge here, re-pin `plugins/vendor/splines` in Pulsar-Native t
 this repository's `main`, then merge the Pulsar-Native PR (Pulsar-Native's
 `.agents/CRATES.md`, "Submodule pins").
 
-## Architecture
+### Architecture
 
 - [Every object kind is a plugin](https://github.com/Far-Beyond-Pulsar/Helio/blob/main/docs/architecture/plugin-migration.md): the
   rule, what Helio is, the plugin table and the "As built" notes of each
@@ -107,6 +124,6 @@ History before 2026-11-02 (when the plugin moved into Pulsar-Native) is in
 Helio's repository; this repository's history starts with that move
 (`git subtree split` of `plugins/vendor/splines`).
 
-## License
+### License
 
 MPL-2.0, as the rest of Pulsar (`LICENSE`).
