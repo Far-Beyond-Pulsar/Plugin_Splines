@@ -63,7 +63,7 @@ fn check_curve(curve: &SplineData) -> Result<()> {
 }
 
 /// List the level's splines with their points and settings.
-#[tool(category = "level_editor")]
+#[tool(category = "level_editor", effect = "read_only")]
 pub fn level_editor_list_splines(ctx: &ToolContext) -> Result<Value> {
     let state_arc = open_scene(ctx)?;
     let state = state_arc.read();
@@ -85,7 +85,7 @@ pub fn level_editor_list_splines(ctx: &ToolContext) -> Result<Value> {
 /// * `closed` - Join the last point back to the first. Default false.
 /// * `algorithm` - linear, catmull_rom (default), bezier, hermite, b_spline.
 /// * `auto_tangents` - Compute smooth tangents for the points. Default true.
-#[tool(category = "level_editor")]
+#[tool(category = "level_editor", effect = "writes")]
 pub fn level_editor_create_spline(
     ctx: &ToolContext,
     points: Vec<[f32; 3]>,
@@ -166,7 +166,7 @@ pub fn level_editor_create_spline(
 /// * `operation` - One of: auto_tangents, reverse, smooth, resample.
 /// * `amount` - For `smooth`: strength 0..1 (default 0.5). For `resample`:
 ///   the new point count (default: current count).
-#[tool(category = "level_editor")]
+#[tool(category = "level_editor", effect = "writes")]
 pub fn level_editor_edit_spline(
     ctx: &ToolContext,
     id: String,
