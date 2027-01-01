@@ -22,6 +22,7 @@ engine_backend = { workspace = true }
 tool_registry = { workspace = true }
 tool_registry_macros = { workspace = true }
 anyhow = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 parking_lot = { workspace = true }
 tracing = { workspace = true }

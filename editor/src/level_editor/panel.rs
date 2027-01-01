@@ -431,8 +431,10 @@ impl SplinePanel {
                 key,
                 false,
                 move |s| {
-                    let d = splines::preset(s, id);
-                    splines::create(s, d);
+                    let shape = splines::PresetShape::from(s.spline());
+                    if let Some(curve) = splines::preset(id, &shape) {
+                        splines::create(s, curve);
+                    }
                 },
                 cx,
             ));
@@ -442,8 +444,8 @@ impl SplinePanel {
             "preset-radius".into(),
             "LevelEditor.SplinePanel.Radius",
             settings.preset_radius,
-            0.01,
-            100000.,
+            *splines::RADIUS_RANGE.start(),
+            *splines::RADIUS_RANGE.end(),
             |s, v| s.spline_mut().preset_radius = v,
             window,
             cx,
@@ -452,8 +454,8 @@ impl SplinePanel {
             "preset-count".into(),
             "LevelEditor.SplinePanel.PresetPoints",
             settings.preset_count as f32,
-            3.,
-            128.,
+            *splines::COUNT_RANGE.start() as f32,
+            *splines::COUNT_RANGE.end() as f32,
             |s, v| s.spline_mut().preset_count = v as usize,
             window,
             cx,
@@ -462,8 +464,8 @@ impl SplinePanel {
             "helix-height".into(),
             "LevelEditor.SplinePanel.HelixHeight",
             settings.helix_height,
-            -100000.,
-            100000.,
+            *splines::HELIX_HEIGHT_RANGE.start(),
+            *splines::HELIX_HEIGHT_RANGE.end(),
             |s, v| s.spline_mut().helix_height = v,
             window,
             cx,
@@ -669,9 +671,7 @@ impl SplinePanel {
                 object.locked,
                 move |s| {
                     splines::edit(s, |d| {
-                        if let Some(p) = d.points.get(i).cloned() {
-                            d.points.insert(i + 1, p);
-                        }
+                        d.duplicate_point(i);
                     });
                     s.spline_mut().selected_point = Some(i + 1);
                 },
@@ -683,9 +683,7 @@ impl SplinePanel {
                 object.locked,
                 move |s| {
                     splines::edit(s, |d| {
-                        if i < d.points.len() {
-                            d.points.remove(i);
-                        }
+                        d.delete_point(i);
                     })
                 },
                 cx,
@@ -738,9 +736,7 @@ impl SplinePanel {
                         object.locked,
                         move |s| {
                             splines::edit(s, |d| {
-                                if let Some(p) = d.points.get_mut(i) {
-                                    p.arrive = p.leave;
-                                }
+                                d.mirror_handles(i);
                             })
                         },
                         cx,
@@ -751,10 +747,7 @@ impl SplinePanel {
                         object.locked,
                         move |s| {
                             splines::edit(s, |d| {
-                                if let Some(p) = d.points.get_mut(i) {
-                                    p.arrive = [0.; 3];
-                                    p.leave = [0.; 3];
-                                }
+                                d.zero_handles(i);
                             })
                         },
                         cx,
@@ -886,8 +879,8 @@ impl SplinePanel {
             "plane-offset".into(),
             "LevelEditor.SplinePanel.PlaneOffset",
             settings.plane_offset,
-            -1e7,
-            1e7,
+            *splines::PLANE_OFFSET_RANGE.start(),
+            *splines::PLANE_OFFSET_RANGE.end(),
             |s, v| s.spline_mut().plane_offset = v,
             window,
             cx,
@@ -903,8 +896,8 @@ impl SplinePanel {
             "snap-step".into(),
             "LevelEditor.SplinePanel.SnapStep",
             settings.snap_step,
-            0.001,
-            10000.,
+            *splines::SNAP_STEP_RANGE.start(),
+            *splines::SNAP_STEP_RANGE.end(),
             |s, v| s.spline_mut().snap_step = v,
             window,
             cx,
@@ -971,20 +964,11 @@ impl SplinePanel {
             "LevelEditor.SplinePanel.Flatten",
             disabled,
             |s| {
-                let axis = s.spline().plane.normal_axis();
+                let plane = s.spline().plane;
                 let offset = s.spline().plane_offset;
                 if let Some((object, _)) = splines::selected(s) {
-                    let m = splines::matrix(&object);
                     splines::edit(s, |d| {
-                        for p in &mut d.points {
-                            let mut world =
-                                m.transform_point3(glam::Vec3::from(p.position)).to_array();
-                            world[axis] = offset;
-                            if let Some(local) = splines::local_point(&object, world) {
-                                p.position = local;
-                            }
-                        }
-                        d.auto_tangents();
+                        splines::flatten(&object, d, plane, offset);
                     });
                 }
             },
@@ -995,19 +979,10 @@ impl SplinePanel {
             "LevelEditor.SplinePanel.SnapAll",
             disabled,
             |s| {
-                let step = s.spline().snap_step.max(0.001);
+                let step = s.spline().snap_step.max(*splines::SNAP_STEP_RANGE.start());
                 if let Some((object, _)) = splines::selected(s) {
-                    let m = splines::matrix(&object);
                     splines::edit(s, |d| {
-                        for p in &mut d.points {
-                            let world = m
-                                .transform_point3(glam::Vec3::from(p.position))
-                                .to_array()
-                                .map(|v| (v / step).round() * step);
-                            if let Some(local) = splines::local_point(&object, world) {
-                                p.position = local;
-                            }
-                        }
+                        splines::snap(&object, d, step);
                     });
                 }
             },
