@@ -1,9 +1,12 @@
 //! Scene spline storage and undoable authoring operations.
 
-use super::state::{SplineData, SplinePoint, SplineStateExt as _};
+use super::state::{
+    CurveAlgorithm, DrawingPlane, SplineData, SplineDomain, SplinePoint, SplineStateExt as _,
+};
 use glam::{Mat4, Quat, Vec3};
 use pulsar_scenedb::World;
 use rust_i18n::t;
+use std::ops::RangeInclusive;
 use ui_level_editor::{
     LevelEditorState,
     commands::{CommandResult, ComponentData, SceneCommand, TypedComponent, execute_command},
@@ -103,6 +106,12 @@ pub fn data(world: &World, object: &SceneObjectData) -> Option<SplineData> {
     data.is_valid().then_some(data)
 }
 
+/// Whether `object`'s curve is still only in the legacy prop.
+pub fn is_legacy(state: &LevelEditorState, object: &SceneObjectData) -> bool {
+    object.props.contains_key(LEGACY_SPLINE_PROPERTY)
+        && live_component(&state.scene.world(), &object.id).is_none()
+}
+
 /// Replace `object`'s curve with `curve`, undoably: through its spline
 /// component, or, for a curve still held in the legacy prop, by attaching a
 /// component and dropping the prop. `None` when the curve can't be stored.
@@ -148,7 +157,10 @@ pub fn write(
 /// through [`matrix`] and [`local_point`], which place them in the world, so
 /// an object under a folder must carry the pose it has there. Only the matrix
 /// and the id are used afterwards; this is never written back.
-fn in_world(world: &pulsar_scenedb::World, mut object: SceneObjectData) -> SceneObjectData {
+pub(super) fn in_world(
+    world: &pulsar_scenedb::World,
+    mut object: SceneObjectData,
+) -> SceneObjectData {
     use engine_backend::scene::SceneWorldExt;
     if let Some(pose) = world.entity_for(&object.id).and_then(|entity| {
         engine_backend::scene::hierarchy_transform::world_transform_of(world, entity)
@@ -256,18 +268,50 @@ pub fn local_point(object: &SceneObjectData, world: [f32; 3]) -> Option<[f32; 3]
     let v = m.inverse().transform_point3(Vec3::from(world));
     v.is_finite().then_some(v.to_array())
 }
-pub fn preset(state: &LevelEditorState, kind: &str) -> SplineData {
-    let settings = &state.spline();
-    let radius = settings.preset_radius;
-    let count = settings.preset_count.clamp(3, 128);
-    let (a, b) = settings.plane.axes();
-    let axis = settings.plane.normal_axis();
+/// The shapes [`preset`] makes.
+pub const PRESETS: [&str; 5] = ["line", "circle", "rectangle", "arc", "helix"];
+/// What the panel's number fields and the tools accept, in metres and points.
+pub const RADIUS_RANGE: RangeInclusive<f32> = 0.01..=100_000.;
+pub const COUNT_RANGE: RangeInclusive<usize> = 3..=128;
+pub const HELIX_HEIGHT_RANGE: RangeInclusive<f32> = -100_000. ..=100_000.;
+pub const PLANE_OFFSET_RANGE: RangeInclusive<f32> = -1e7..=1e7;
+pub const SNAP_STEP_RANGE: RangeInclusive<f32> = 0.001..=10_000.;
+
+/// What a preset shape is made from. The defaults are the panel's.
+#[derive(Clone, Copy, Debug)]
+pub struct PresetShape {
+    pub radius: f32,
+    /// Points of a circle, arc or helix.
+    pub count: usize,
+    pub helix_height: f32,
+    pub plane: DrawingPlane,
+    pub plane_offset: f32,
+}
+
+impl From<&SplineDomain> for PresetShape {
+    fn from(settings: &SplineDomain) -> Self {
+        Self {
+            radius: settings.preset_radius,
+            count: settings.preset_count,
+            helix_height: settings.helix_height,
+            plane: settings.plane,
+            plane_offset: settings.plane_offset,
+        }
+    }
+}
+
+/// The curve of the shape `kind`, one of [`PRESETS`], around the origin.
+pub fn preset(kind: &str, shape: &PresetShape) -> Option<SplineData> {
+    let radius = shape.radius;
+    let count = shape.count.clamp(*COUNT_RANGE.start(), *COUNT_RANGE.end());
+    let (a, b) = shape.plane.axes();
+    let axis = shape.plane.normal_axis();
     let mut curve = SplineData::default();
     let coordinates: Vec<(f32, f32, f32)> = match kind {
         "line" => vec![(-radius, 0., 0.), (radius, 0., 0.)],
         "rectangle" => {
             curve.closed = true;
-            curve.algorithm = super::state::CurveAlgorithm::Linear;
+            curve.algorithm = CurveAlgorithm::Linear;
             vec![
                 (-radius, -radius, 0.),
                 (radius, -radius, 0.),
@@ -294,14 +338,10 @@ pub fn preset(state: &LevelEditorState, kind: &str) -> SplineData {
             .map(|i| {
                 let f = i as f32 / (count - 1) as f32;
                 let t = f * std::f32::consts::TAU * 2.;
-                (
-                    t.cos() * radius,
-                    t.sin() * radius,
-                    f * settings.helix_height,
-                )
+                (t.cos() * radius, t.sin() * radius, f * shape.helix_height)
             })
             .collect(),
-        _ => vec![],
+        _ => return None,
     };
     curve.points = coordinates
         .into_iter()
@@ -309,18 +349,112 @@ pub fn preset(state: &LevelEditorState, kind: &str) -> SplineData {
             let mut p = [0.; 3];
             p[a] = x;
             p[b] = y;
-            p[axis] = settings.plane_offset + z;
+            p[axis] = shape.plane_offset + z;
             SplinePoint::new(p)
         })
         .collect();
     curve.auto_tangents();
-    curve
+    Some(curve)
+}
+
+/// Moves every point to where `place` puts its position in the level.
+/// `object` carries its pose in the level ([`in_world`]). `false`, with
+/// nothing moved, when a scale of zero leaves no way back to the object.
+fn place_points(
+    object: &SceneObjectData,
+    curve: &mut SplineData,
+    place: impl Fn([f32; 3]) -> [f32; 3],
+) -> bool {
+    let to_world = matrix(object);
+    let mut points = curve.points.clone();
+    for p in &mut points {
+        let world = to_world.transform_point3(Vec3::from(p.position)).to_array();
+        let Some(local) = local_point(object, place(world)) else {
+            return false;
+        };
+        p.position = local;
+    }
+    curve.points = points;
+    true
+}
+
+/// Puts every point on `plane` at `offset` in the level and computes the
+/// tangents anew. See [`place_points`] for `object` and the result.
+pub fn flatten(
+    object: &SceneObjectData,
+    curve: &mut SplineData,
+    plane: DrawingPlane,
+    offset: f32,
+) -> bool {
+    let axis = plane.normal_axis();
+    let moved = place_points(object, curve, |mut world| {
+        world[axis] = offset;
+        world
+    });
+    if moved {
+        curve.auto_tangents();
+    }
+    moved
+}
+
+/// Moves every point to the nearest multiple of `step` metres in the level.
+/// Handles stay. See [`place_points`] for `object` and the result.
+pub fn snap(object: &SceneObjectData, curve: &mut SplineData, step: f32) -> bool {
+    place_points(object, curve, |world| {
+        world.map(|v| (v / step).round() * step)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use engine_backend::scene::SceneWorldExt as _;
+
+    fn shape(kind: &str) -> SplineData {
+        preset(kind, &PresetShape::from(&SplineDomain::default())).unwrap()
+    }
+
+    #[test]
+    fn presets_are_built_from_their_arguments() {
+        let shape = PresetShape {
+            radius: 2.,
+            count: 5,
+            helix_height: 3.,
+            plane: DrawingPlane::XY,
+            plane_offset: 7.,
+        };
+        for (kind, points) in PRESETS.into_iter().zip([2, 5, 4, 5, 5]) {
+            let curve = preset(kind, &shape).unwrap();
+            assert_eq!(curve.points.len(), points, "{kind}");
+        }
+        let helix = preset("helix", &shape).unwrap();
+        assert_eq!(helix.points[0].position, [2., 0., 7.]);
+        assert_eq!(helix.points[4].position[2], 10.);
+        assert!(preset("star", &shape).is_none());
+    }
+
+    #[test]
+    fn flatten_and_snap_work_in_the_level() {
+        let mut state = LevelEditorState::new();
+        create(&mut state, shape("line"));
+        let mut object = selected(&state).unwrap().0;
+        object.transform.position = [0.4, 2., 0.];
+        object.transform.scale = [2., 2., 2.];
+        let mut curve = shape("line");
+        assert!(flatten(&object, &mut curve, DrawingPlane::XZ, 5.));
+        // Level height 5 is 1.5 below the object's own y axis times two.
+        assert!((curve.points[0].position[1] - 1.5).abs() < 1e-5);
+        curve.points[0].leave = [9.; 3];
+        assert!(snap(&object, &mut curve, 1.));
+        let world = matrix(&object).transform_point3(Vec3::from(curve.points[0].position));
+        assert!((world - world.round()).length() < 1e-5, "{world}");
+        assert_eq!(curve.points[0].leave, [9.; 3]);
+
+        object.transform.scale = [0.; 3];
+        let before = curve.clone();
+        assert!(!flatten(&object, &mut curve, DrawingPlane::XZ, 0.));
+        assert_eq!(curve, before);
+    }
     #[test]
     fn stored_curve_round_trips_with_settings() {
         let mut curve = SplineData::default();
@@ -333,7 +467,7 @@ mod tests {
     #[test]
     fn curves_are_scene_objects_and_edits_are_undoable() {
         let mut state = LevelEditorState::new();
-        let curve = preset(&state, "circle");
+        let curve = shape("circle");
         create(&mut state, curve.clone());
         let first = state.scene.selected_object().unwrap();
         assert_eq!(selected(&state).unwrap().1, curve);
@@ -364,7 +498,7 @@ mod tests {
     #[test]
     fn the_panel_watch_ignores_moves_and_sees_what_it_shows() {
         let mut state = LevelEditorState::new();
-        let line = preset(&state, "line");
+        let line = shape("line");
         create(&mut state, line);
         let id = state.scene.selected_object().unwrap();
         let mut watch = SplinePanelWatch::new(&state.scene.world());
@@ -403,7 +537,7 @@ mod tests {
     #[test]
     fn edits_reach_the_world_component_the_renderer_reads() {
         let mut state = LevelEditorState::new();
-        let line = preset(&state, "line");
+        let line = shape("line");
         create(&mut state, line);
         edit(&mut state, |d| d.closed = true);
         let object = selected(&state).unwrap().0;

@@ -196,6 +196,50 @@ impl SplineComponent {
         Some(i + 1)
     }
 
+    /// Puts a copy of the point at `index` right after it. `false` if there is
+    /// no such point or the curve is full.
+    pub fn duplicate_point(&mut self, index: usize) -> bool {
+        if self.points.len() >= MAX_SPLINE_POINTS {
+            return false;
+        }
+        let Some(point) = self.points.get(index).cloned() else {
+            return false;
+        };
+        self.points.insert(index + 1, point);
+        true
+    }
+
+    /// Removes the point at `index`. `false` if there is no such point.
+    pub fn delete_point(&mut self, index: usize) -> bool {
+        if index >= self.points.len() {
+            return false;
+        }
+        self.points.remove(index);
+        true
+    }
+
+    /// Makes the incoming handle of the point at `index` match its outgoing
+    /// one, so the curve passes through it without a corner. `false` if there
+    /// is no such point.
+    pub fn mirror_handles(&mut self, index: usize) -> bool {
+        let Some(point) = self.points.get_mut(index) else {
+            return false;
+        };
+        point.arrive = point.leave;
+        true
+    }
+
+    /// Clears both handles of the point at `index`. `false` if there is no
+    /// such point.
+    pub fn zero_handles(&mut self, index: usize) -> bool {
+        let Some(point) = self.points.get_mut(index) else {
+            return false;
+        };
+        point.arrive = [0.; 3];
+        point.leave = [0.; 3];
+        true
+    }
+
     pub fn smooth(&mut self, strength: f32) {
         let positions: Vec<_> = (0..self.points.len())
             .map(|i| {

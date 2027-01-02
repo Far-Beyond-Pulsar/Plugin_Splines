@@ -9,6 +9,7 @@
 pub mod ai_tools;
 pub mod mode;
 pub mod panel;
+mod point_edits;
 pub mod preview;
 pub mod splines;
 pub mod state;
