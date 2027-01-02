@@ -5,6 +5,10 @@ edition = "2024"
 publish = false
 description = "The splines plugin's contract other plugins use: a spline's properties, how the curve is evaluated and its arc length. No statics, no registrations."
 
+[package.metadata.cargo-shear]
+# Named only by what the macros expand to.
+ignored = ["tracing"]
+
 [dependencies]
 engine_class_derive = { workspace = true }
 pulsar_reflection = { workspace = true }
