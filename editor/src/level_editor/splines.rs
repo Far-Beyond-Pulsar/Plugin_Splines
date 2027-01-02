@@ -414,7 +414,7 @@ mod tests {
                 .pop()
                 .expect("typed World component");
         assert!(live.closed);
-        assert!(object.props.get(LEGACY_SPLINE_PROPERTY).is_none());
+        assert!(!object.props.contains_key(LEGACY_SPLINE_PROPERTY));
     }
     #[test]
     fn legacy_prop_curves_load_and_move_to_the_component_on_edit() {
@@ -450,7 +450,7 @@ mod tests {
         edit(&mut state, |d| d.closed = true);
         let (object, curve) = selected(&state).unwrap();
         assert!(curve.closed);
-        assert!(object.props.get(LEGACY_SPLINE_PROPERTY).is_none());
+        assert!(!object.props.contains_key(LEGACY_SPLINE_PROPERTY));
         assert!(live_component(&state.scene.world(), &object.id).is_some());
     }
     #[test]
