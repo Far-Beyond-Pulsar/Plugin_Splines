@@ -24,7 +24,6 @@ tool_registry_macros = { workspace = true }
 anyhow = { workspace = true }
 serde_json = { workspace = true }
 parking_lot = { workspace = true }
-tracing = { workspace = true }
 
 [dev-dependencies]
 # The unit tests register `SplineComponent`'s class themselves (`lib.rs`).
